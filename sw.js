@@ -1,10 +1,10 @@
-const CACHE_NAME = 'mes-poules-v1';
+const CACHE_NAME = 'mes-poules-v2';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=1',
-  './core.js?v=1',
-  './app.js?v=1',
+  './styles.css?v=2',
+  './core.js?v=2',
+  './app.js?v=2',
   './manifest.webmanifest',
   './icons/hen.svg',
   './icons/icon-192.png',
@@ -24,6 +24,20 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
+      const client = clients.find((item) => item.url.startsWith(self.registration.scope));
+      if (client) {
+        await client.focus();
+        return;
+      }
+      await self.clients.openWindow(self.registration.scope);
+    })
   );
 });
 

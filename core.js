@@ -7,7 +7,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sackWeight: 20,
   sacksBought: 2,
   salePrice: null,
-  lowStockThreshold: 5
+  lowStockThreshold: 5,
+  reminderDays: 5
 });
 
 export const INITIAL_ENTRIES = Object.freeze([
@@ -163,7 +164,8 @@ export function normalizeSettings(settings) {
     sackWeight: parseOptionalNumber(settings?.sackWeight),
     sacksBought: parseOptionalNumber(settings?.sacksBought),
     salePrice: parseOptionalNumber(settings?.salePrice),
-    lowStockThreshold: parseOptionalNumber(settings?.lowStockThreshold)
+    lowStockThreshold: parseOptionalNumber(settings?.lowStockThreshold),
+    reminderDays: parseOptionalNumber(settings?.reminderDays)
   };
 }
 
@@ -176,7 +178,8 @@ export function validateSettings(settings) {
     ['sackPrice', 'Le prix du sac'],
     ['sackWeight', 'Le poids du sac'],
     ['sacksBought', 'Le nombre de sacs'],
-    ['lowStockThreshold', 'Le seuil d’alerte']
+    ['lowStockThreshold', 'Le seuil d’alerte'],
+    ['reminderDays', 'Le délai de rappel']
   ];
 
   for (const [key, label] of required) {
@@ -194,6 +197,9 @@ export function validateSettings(settings) {
   }
   if (Number.isFinite(normalized.sackWeight) && normalized.sackWeight <= 0) {
     errors.push('Le poids du sac doit être supérieur à zéro.');
+  }
+  if (Number.isFinite(normalized.reminderDays) && (!Number.isInteger(normalized.reminderDays) || normalized.reminderDays <= 0)) {
+    errors.push('Le délai de rappel doit être un entier supérieur à zéro.');
   }
   if (hasRawValue(settings?.salePrice) && normalized.salePrice === null) {
     errors.push('Le prix de vente doit être un nombre valide.');
@@ -225,11 +231,12 @@ export function parseState(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('La sauvegarde ne contient pas un état valide.');
   }
-  const settingsErrors = validateSettings(value.settings ?? DEFAULT_SETTINGS);
+  const rawSettings = { ...DEFAULT_SETTINGS, ...(value.settings ?? {}) };
+  const settingsErrors = validateSettings(rawSettings);
   if (settingsErrors.length > 0) {
     throw new Error(settingsErrors.join(' '));
   }
-  const settings = normalizeSettings(value.settings ?? DEFAULT_SETTINGS);
+  const settings = normalizeSettings(rawSettings);
   if (!Array.isArray(value.entries)) {
     throw new Error('La liste des journées est absente.');
   }
@@ -289,6 +296,43 @@ export function calculateSummary(entries, settings, today = todayKey()) {
     marginPerEgg,
     feedDays: feedEntries.length,
     eggDays: eggEntries.length
+  };
+}
+
+export function calculateReminder(entries, settings, today = todayKey()) {
+  const reminderDays = settings.reminderDays ?? 5;
+  const emptyReminder = {
+    lastFeedDate: null,
+    referenceDate: null,
+    daysSinceFeed: null,
+    reminderDays,
+    shouldRemind: false
+  };
+  if (!isDateKey(today)) {
+    return emptyReminder;
+  }
+
+  const normalized = entries
+    .filter((entry) => isDateKey(entry.date) && entry.date <= today)
+    .map(normalizeEntry)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (normalized.length === 0) {
+    return emptyReminder;
+  }
+
+  const feedDates = normalized
+    .filter((entry) => entry.feed !== null && entry.feed > 0)
+    .map((entry) => entry.date);
+  const lastFeedDate = feedDates.length > 0 ? feedDates[feedDates.length - 1] : null;
+  const referenceDate = lastFeedDate ?? normalized[0].date;
+  const daysSinceFeed = Math.max(0, diffDays(today, referenceDate));
+
+  return {
+    lastFeedDate,
+    referenceDate,
+    daysSinceFeed,
+    reminderDays,
+    shouldRemind: daysSinceFeed >= reminderDays
   };
 }
 

@@ -1,6 +1,7 @@
 import {
   STORAGE_KEY,
   calculateEntryView,
+  calculateReminder,
   calculateSummary,
   createCsv,
   createInitialState,
@@ -19,7 +20,7 @@ import {
   upsertEntry,
   validateEntry,
   validateSettings
-} from './core.js?v=1';
+} from './core.js?v=2';
 
 const TABS = [
   { name: 'agenda', button: 'tabAgenda', page: 'pageAgenda' },
@@ -43,10 +44,13 @@ const preciseCurrencyFormatter = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 4
 });
 
+const REMINDER_STORAGE_KEY = 'suivi-poules:reminder:v1';
 const byId = (id) => document.getElementById(id);
 let loadWarning = '';
 let deferredInstallPrompt = null;
 let toastTimer = null;
+let lastNotificationReference = null;
+let notificationPendingReference = null;
 
 function loadState() {
   try {
@@ -353,6 +357,89 @@ function renderHistory() {
   }
 }
 
+function serviceWorkerSupported() {
+  return 'serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname));
+}
+
+function reminderMessage(reminder) {
+  const elapsed = plural(reminder.daysSinceFeed, 'jour', 'jours');
+  if (reminder.lastFeedDate) {
+    return `${elapsed} sans distribution de granulés. Dernière distribution saisie le ${formatDateFr(reminder.lastFeedDate, { weekday: undefined })}.`;
+  }
+  return `Aucune distribution de granulés n’est saisie depuis ${elapsed}.`;
+}
+
+function updateNotificationStatus() {
+  const button = byId('notificationButton');
+  if (!('Notification' in window)) {
+    setText('notificationStatus', 'Les notifications ne sont pas prises en charge par ce navigateur. Le rappel reste visible dans l’agenda.');
+    button.hidden = true;
+    return;
+  }
+
+  const permission = Notification.permission;
+  const messages = {
+    granted: 'Notifications autorisées. Une notification sera proposée lors d’un rappel, à l’ouverture ou pendant l’utilisation de l’application.',
+    denied: 'Notifications bloquées dans les réglages du navigateur. Le rappel reste visible dans l’agenda.',
+    default: 'Autorisez les notifications pour recevoir le rappel sur votre téléphone. Le bandeau dans l’agenda fonctionne dans tous les cas.'
+  };
+  setText('notificationStatus', messages[permission]);
+  button.hidden = permission !== 'default';
+}
+
+function checkReminder() {
+  const reminder = calculateReminder(state.entries, state.settings, todayKey());
+  byId('reminderBanner').hidden = !reminder.shouldRemind;
+  if (reminder.shouldRemind) {
+    setText('reminderText', reminderMessage(reminder));
+  }
+  updateNotificationStatus();
+
+  if (!reminder.shouldRemind || !('Notification' in window) || Notification.permission !== 'granted' || !serviceWorkerSupported()) {
+    return;
+  }
+
+  let storedReference = null;
+  try {
+    storedReference = localStorage.getItem(REMINDER_STORAGE_KEY);
+  } catch (error) {
+    storedReference = null;
+  }
+  if (lastNotificationReference === reminder.referenceDate || notificationPendingReference === reminder.referenceDate || storedReference === reminder.referenceDate) {
+    return;
+  }
+
+  notificationPendingReference = reminder.referenceDate;
+  navigator.serviceWorker.ready
+    .then((registration) => {
+      const current = calculateReminder(state.entries, state.settings, todayKey());
+      if (!current.shouldRemind || current.referenceDate !== reminder.referenceDate) {
+        return false;
+      }
+      return registration.showNotification('Mes poules — rappel de nourrissage', {
+        body: reminderMessage(current),
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
+        tag: 'suivi-poules-rappel-nourrissage'
+      }).then(() => true);
+    })
+    .then((shown) => {
+      notificationPendingReference = null;
+      if (!shown) {
+        return;
+      }
+      lastNotificationReference = reminder.referenceDate;
+      try {
+        localStorage.setItem(REMINDER_STORAGE_KEY, reminder.referenceDate);
+      } catch (error) {
+        return;
+      }
+    })
+    .catch(() => {
+      notificationPendingReference = null;
+    });
+}
+
 function readSettingsForm() {
   return {
     hens: byId('settingsHens').value,
@@ -361,7 +448,8 @@ function readSettingsForm() {
     sackWeight: byId('settingsSackWeight').value,
     sacksBought: byId('settingsSacksBought').value,
     salePrice: byId('settingsSalePrice').value,
-    lowStockThreshold: byId('settingsLowStockThreshold').value
+    lowStockThreshold: byId('settingsLowStockThreshold').value,
+    reminderDays: byId('settingsReminderDays').value
   };
 }
 
@@ -382,8 +470,10 @@ function renderSettings() {
   byId('settingsSacksBought').value = settings.sacksBought;
   byId('settingsSalePrice').value = settings.salePrice ?? '';
   byId('settingsLowStockThreshold').value = settings.lowStockThreshold;
+  byId('settingsReminderDays').value = settings.reminderDays;
   showError('settingsError', []);
   updateSettingsDerived();
+  updateNotificationStatus();
 }
 
 function renderAll() {
@@ -392,6 +482,7 @@ function renderAll() {
   renderEntryForm();
   renderHistory();
   renderSettings();
+  checkReminder();
 }
 
 function downloadBlob(content, type, filename) {
@@ -437,6 +528,30 @@ function bindEvents() {
     renderCalendar();
   });
   byId('todayButton').addEventListener('click', () => selectDate(todayKey()));
+  byId('reminderAction').addEventListener('click', () => {
+    selectDate(todayKey());
+    activateTab('agenda');
+    byId('entryTitle').scrollIntoView({ block: 'start' });
+    byId('entryFeed').focus({ preventScroll: true });
+  });
+  byId('notificationButton').addEventListener('click', async () => {
+    if (!('Notification' in window)) {
+      showToast('Les notifications ne sont pas prises en charge par ce navigateur.');
+      return;
+    }
+    try {
+      const permission = await Notification.requestPermission();
+      updateNotificationStatus();
+      if (permission === 'granted') {
+        showToast('Notifications autorisées.');
+        checkReminder();
+      } else {
+        showToast('Notifications non autorisées. Le rappel reste visible dans l’agenda.');
+      }
+    } catch (error) {
+      showToast('Impossible de demander l’autorisation de notification.');
+    }
+  });
   byId('entryDate').addEventListener('change', (event) => selectDate(event.target.value));
   for (const id of ['entryFeed', 'entryEggs', 'entryComment']) {
     byId(id).addEventListener('input', updateEntryPreview);
@@ -554,6 +669,12 @@ function bindEvents() {
     showToast('Données initiales du tableur restaurées.');
   });
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      checkReminder();
+    }
+  });
+
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
@@ -577,12 +698,13 @@ function bindEvents() {
 bindEvents();
 renderAll();
 activateTab('agenda');
+setInterval(checkReminder, 3600000);
 if (loadWarning) {
   showToast(loadWarning);
 }
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+if (serviceWorkerSupported()) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=2').catch(() => {});
   });
 }

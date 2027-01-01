@@ -5,6 +5,7 @@ import {
   INITIAL_ENTRIES,
   addDays,
   calculateEntryView,
+  calculateReminder,
   calculateSummary,
   createCsv,
   createInitialState,
@@ -96,6 +97,57 @@ test('la prévisualisation calcule le coût, le stock et les œufs par poule san
   assert.equal(replacement.stockAfter, 43);
 });
 
+test('le rappel se déclenche à 5 jours et se réinitialise après une distribution', () => {
+  const settings = { ...DEFAULT_SETTINGS, reminderDays: 5 };
+  const before = calculateReminder(INITIAL_ENTRIES, settings, '2027-01-02');
+  assert.equal(before.daysSinceFeed, 4);
+  assert.equal(before.shouldRemind, false);
+
+  const due = calculateReminder(INITIAL_ENTRIES, settings, '2027-01-03');
+  assert.equal(due.daysSinceFeed, 5);
+  assert.equal(due.shouldRemind, true);
+  assert.equal(due.lastFeedDate, '2026-12-29');
+
+  const entries = upsertEntry(INITIAL_ENTRIES, { date: '2027-01-03', feed: 0.5, eggs: null, comment: '' });
+  const reset = calculateReminder(entries, settings, '2027-01-03');
+  assert.equal(reset.daysSinceFeed, 0);
+  assert.equal(reset.shouldRemind, false);
+  assert.equal(reset.lastFeedDate, '2027-01-03');
+});
+
+test('une distribution à zéro et une date future ne réinitialisent pas le rappel', () => {
+  let entries = upsertEntry(INITIAL_ENTRIES, { date: '2027-01-02', feed: 0, eggs: null, comment: '' });
+  entries = upsertEntry(entries, { date: '2027-01-10', feed: 2, eggs: null, comment: '' });
+  const reminder = calculateReminder(entries, DEFAULT_SETTINGS, '2027-01-03');
+  assert.equal(reminder.lastFeedDate, '2026-12-29');
+  assert.equal(reminder.daysSinceFeed, 5);
+  assert.equal(reminder.shouldRemind, true);
+});
+
+test('sans distribution positive, le rappel utilise la première journée suivie', () => {
+  const entries = [{ date: '2027-01-01', feed: null, eggs: 2, comment: '' }];
+  const reminder = calculateReminder(entries, DEFAULT_SETTINGS, '2027-01-06');
+  assert.equal(reminder.lastFeedDate, null);
+  assert.equal(reminder.referenceDate, '2027-01-01');
+  assert.equal(reminder.daysSinceFeed, 5);
+  assert.equal(reminder.shouldRemind, true);
+});
+
+test('aucun rappel n’est calculé sans journée ni date valide', () => {
+  const empty = calculateReminder([], DEFAULT_SETTINGS, '2027-01-06');
+  assert.equal(empty.daysSinceFeed, null);
+  assert.equal(empty.shouldRemind, false);
+  assert.equal(calculateReminder(INITIAL_ENTRIES, DEFAULT_SETTINGS, 'date-invalide').shouldRemind, false);
+});
+
+test('les anciennes sauvegardes récupèrent le rappel de 5 jours sans perdre de données', () => {
+  const legacySettings = { ...DEFAULT_SETTINGS };
+  delete legacySettings.reminderDays;
+  const state = parseState({ version: 1, settings: legacySettings, entries: INITIAL_ENTRIES });
+  assert.equal(state.settings.reminderDays, 5);
+  assert.equal(state.entries.length, 2);
+});
+
 test('les dates gèrent les années bissextiles et les changements de mois', () => {
   assert.equal(isDateKey('2028-02-29'), true);
   assert.equal(isDateKey('2027-02-29'), false);
@@ -152,13 +204,16 @@ test('les réglages acceptent les saisies texte et refusent les valeurs incohér
     sackWeight: '20',
     sacksBought: '2',
     salePrice: '',
-    lowStockThreshold: '5'
+    lowStockThreshold: '5',
+    reminderDays: '5'
   };
   assert.deepEqual(validateSettings(raw), []);
   assert.match(validateSettings({ ...raw, salePrice: 'abc' }).join(' '), /prix de vente/);
   assert.match(validateSettings({ ...raw, hens: '0' }).join(' '), /supérieur à zéro/);
   assert.match(validateSettings({ ...raw, sackWeight: '0' }).join(' '), /supérieur à zéro/);
   assert.match(validateSettings({ ...raw, sacksBought: '1.5' }).join(' '), /entier/);
+  assert.match(validateSettings({ ...raw, reminderDays: '0' }).join(' '), /délai de rappel/);
+  assert.match(validateSettings({ ...raw, reminderDays: '1.5' }).join(' '), /délai de rappel/);
 });
 
 test('une sauvegarde JSON est validée et normalisée', () => {

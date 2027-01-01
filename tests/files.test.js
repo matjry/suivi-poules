@@ -87,6 +87,18 @@ test('les versions des ressources correspondent au cache et au pied de page', ()
   assert.ok(html.includes(`Version ${version}`));
 });
 
+test('le rappel de nourrissage est relié à l’agenda, aux réglages et au service worker', () => {
+  const worker = read('sw.js');
+  assert.match(html, /id="reminderBanner"/);
+  assert.match(html, /id="settingsReminderDays"/);
+  assert.match(html, /id="notificationButton"/);
+  assert.match(app, /calculateReminder\(/);
+  assert.match(app, /Notification\.requestPermission\(\)/);
+  assert.match(app, /showNotification\(/);
+  assert.match(app, /setInterval\(checkReminder, 3600000\)/);
+  assert.match(worker, /notificationclick/);
+});
+
 test('le thème orange et marron et le logo poule sont présents', () => {
   assert.match(styles, /--primary: #b55320/);
   assert.match(styles, /--primary-dark: #70401f/);
