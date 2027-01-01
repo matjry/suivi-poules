@@ -1,6 +1,8 @@
 import {
   STORAGE_KEY,
+  calculateAnnualSummary,
   calculateEntryView,
+  calculatePurchaseTotals,
   calculateReminder,
   calculateSummary,
   createCsv,
@@ -11,6 +13,7 @@ import {
   getCalendarDays,
   isDateKey,
   normalizeEntry,
+  normalizePurchase,
   normalizeSettings,
   parseCsv,
   parseState,
@@ -19,8 +22,9 @@ import {
   todayKey,
   upsertEntry,
   validateEntry,
+  validatePurchase,
   validateSettings
-} from './core.js?v=2';
+} from './core.js?v=3';
 
 const TABS = [
   { name: 'agenda', button: 'tabAgenda', page: 'pageAgenda' },
@@ -65,6 +69,7 @@ function loadState() {
 let state = loadState();
 let selectedDate = todayKey();
 let visibleMonth = selectedDate.slice(0, 7);
+let selectedSummaryYear = todayKey().slice(0, 4);
 
 function formatNumber(value, precise = false) {
   if (value === null || value === undefined || !Number.isFinite(value)) {
@@ -262,6 +267,40 @@ function readEntryForm() {
   };
 }
 
+function renderAnnualSummary() {
+  const years = new Set([todayKey().slice(0, 4), selectedSummaryYear]);
+  for (const entry of state.entries) {
+    if (isDateKey(entry.date)) {
+      years.add(entry.date.slice(0, 4));
+    }
+  }
+  for (const purchase of state.purchases) {
+    if (isDateKey(purchase.date)) {
+      years.add(purchase.date.slice(0, 4));
+    }
+  }
+
+  const select = byId('summaryYear');
+  select.replaceChildren();
+  for (const year of [...years].sort().reverse()) {
+    const option = document.createElement('option');
+    option.value = year;
+    option.textContent = year;
+    select.append(option);
+  }
+  select.value = selectedSummaryYear;
+
+  const summary = calculateAnnualSummary(state.entries, state.purchases, selectedSummaryYear);
+  setText('annualPeriod', `Année civile ${selectedSummaryYear} · achats et œufs de cette période`);
+  setText('annualPurchaseTotal', formatCurrency(summary.totalCost));
+  setText('annualPurchaseDetail', `${plural(summary.totalSacks, 'sac')} · ${formatKg(summary.totalKg)}`);
+  setText('annualEggs', formatNumber(summary.totalEggs));
+  setText('annualCostPerEgg', formatCurrency(summary.purchaseCostPerEgg, true));
+  setText('annualCostDetail', summary.totalEggs > 0
+    ? 'Achats de l’année ÷ œufs de la même année'
+    : 'Aucun œuf saisi pour cette année');
+}
+
 function renderSummary() {
   const summary = calculateSummary(state.entries, state.settings, todayKey());
   const lowStock = summary.stockRemaining < state.settings.lowStockThreshold;
@@ -301,6 +340,7 @@ function renderSummary() {
   byId('stockProgressBar').style.width = `${percentage}%`;
   byId('stockProgressBar').parentElement.setAttribute('aria-label', `${formatKg(summary.stockRemaining)} restants sur ${formatKg(state.settings.initialStock)}`);
   setText('stockProgressLabel', `${formatKg(summary.stockRemaining)} restants sur ${formatKg(state.settings.initialStock)} de stock initial.`);
+  renderAnnualSummary();
 }
 
 function renderHistory() {
@@ -353,6 +393,77 @@ function renderHistory() {
       byId('entryFeed').focus({ preventScroll: true });
     });
     article.append(content, edit);
+    list.append(article);
+  }
+}
+
+function resetPurchaseForm() {
+  byId('purchaseDate').value = todayKey();
+  byId('purchaseSacks').value = 1;
+  byId('purchaseUnitPrice').value = state.settings.sackPrice;
+  byId('purchaseWeight').value = state.settings.sackWeight;
+  showError('purchaseError', []);
+}
+
+function readPurchaseForm() {
+  return {
+    date: byId('purchaseDate').value,
+    sacks: byId('purchaseSacks').value,
+    unitPrice: byId('purchaseUnitPrice').value,
+    weight: byId('purchaseWeight').value
+  };
+}
+
+function createPurchaseId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `purchase-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function renderPurchases() {
+  const purchases = [...state.purchases].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const list = byId('purchaseList');
+  list.replaceChildren();
+  const totals = calculatePurchaseTotals(state.purchases);
+  setText('purchaseHistorySummary', purchases.length === 0
+    ? 'Aucun achat enregistré'
+    : `${plural(purchases.length, 'achat')} · ${formatCurrency(totals.totalCost)} · ${formatKg(totals.totalKg)}`);
+  byId('emptyPurchases').hidden = purchases.length > 0;
+
+  for (const purchase of purchases) {
+    const article = document.createElement('article');
+    article.className = 'history-item purchase-item';
+    const content = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = formatDateFr(purchase.date, { weekday: 'short' });
+    const values = document.createElement('div');
+    values.className = 'history-values';
+
+    const quantity = document.createElement('span');
+    quantity.textContent = `${plural(purchase.sacks, 'sac')} · ${formatKg(purchase.sacks * purchase.weight)}`;
+    const unitPrice = document.createElement('span');
+    unitPrice.textContent = `${formatCurrency(purchase.unitPrice)} / sac`;
+    const total = document.createElement('span');
+    total.textContent = formatCurrency(purchase.sacks * purchase.unitPrice);
+    values.append(quantity, unitPrice, total);
+    content.append(title, values);
+
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'button danger-button compact-button history-edit';
+    remove.textContent = 'Supprimer';
+    remove.setAttribute('aria-label', `Supprimer l’achat du ${formatDateFr(purchase.date)}`);
+    remove.addEventListener('click', () => {
+      if (!window.confirm(`Supprimer l’achat du ${formatDateFr(purchase.date)} ?`)) {
+        return;
+      }
+      state.purchases = state.purchases.filter((item) => item.id !== purchase.id);
+      persist();
+      renderAll();
+      showToast('Achat supprimé.');
+    });
+    article.append(content, remove);
     list.append(article);
   }
 }
@@ -446,7 +557,7 @@ function readSettingsForm() {
     initialStock: byId('settingsInitialStock').value,
     sackPrice: byId('settingsSackPrice').value,
     sackWeight: byId('settingsSackWeight').value,
-    sacksBought: byId('settingsSacksBought').value,
+    sacksBought: state.settings.sacksBought,
     salePrice: byId('settingsSalePrice').value,
     lowStockThreshold: byId('settingsLowStockThreshold').value,
     reminderDays: byId('settingsReminderDays').value
@@ -456,9 +567,9 @@ function readSettingsForm() {
 function updateSettingsDerived() {
   const settings = normalizeSettings(readSettingsForm());
   const validPrice = Number.isFinite(settings.sackPrice) && Number.isFinite(settings.sackWeight) && settings.sackWeight > 0;
-  const validTotal = Number.isFinite(settings.sackPrice) && Number.isFinite(settings.sacksBought);
+  const purchaseTotals = calculatePurchaseTotals(state.purchases);
   setText('settingsPricePerKg', `Prix au kg : ${validPrice ? formatCurrency(pricePerKg(settings), true) : '—'}`);
-  setText('settingsTotalStockCost', `Coût total des sacs : ${validTotal ? formatCurrency(settings.sackPrice * settings.sacksBought) : '—'}`);
+  setText('settingsTotalStockCost', `Total des achats enregistrés : ${formatCurrency(purchaseTotals.totalCost)}`);
 }
 
 function renderSettings() {
@@ -467,7 +578,6 @@ function renderSettings() {
   byId('settingsInitialStock').value = settings.initialStock;
   byId('settingsSackPrice').value = settings.sackPrice;
   byId('settingsSackWeight').value = settings.sackWeight;
-  byId('settingsSacksBought').value = settings.sacksBought;
   byId('settingsSalePrice').value = settings.salePrice ?? '';
   byId('settingsLowStockThreshold').value = settings.lowStockThreshold;
   byId('settingsReminderDays').value = settings.reminderDays;
@@ -481,6 +591,7 @@ function renderAll() {
   renderAgenda();
   renderEntryForm();
   renderHistory();
+  renderPurchases();
   renderSettings();
   checkReminder();
 }
@@ -519,6 +630,10 @@ function bindEvents() {
     });
   }
 
+  byId('summaryYear').addEventListener('change', (event) => {
+    selectedSummaryYear = event.target.value;
+    renderAnnualSummary();
+  });
   byId('previousMonth').addEventListener('click', () => {
     visibleMonth = shiftMonth(visibleMonth, -1);
     renderCalendar();
@@ -556,6 +671,22 @@ function bindEvents() {
   for (const id of ['entryFeed', 'entryEggs', 'entryComment']) {
     byId(id).addEventListener('input', updateEntryPreview);
   }
+
+  byId('purchaseForm').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const rawPurchase = readPurchaseForm();
+    const errors = validatePurchase(rawPurchase);
+    if (errors.length > 0) {
+      showError('purchaseError', errors);
+      return;
+    }
+    const purchase = { ...normalizePurchase(rawPurchase), id: createPurchaseId() };
+    state.purchases = [...state.purchases, purchase];
+    persist();
+    resetPurchaseForm();
+    renderAll();
+    showToast('Achat enregistré.');
+  });
 
   byId('entryForm').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -648,6 +779,8 @@ function bindEvents() {
       state = restored;
       selectedDate = todayKey();
       visibleMonth = selectedDate.slice(0, 7);
+      selectedSummaryYear = todayKey().slice(0, 4);
+      resetPurchaseForm();
       persist();
       renderAll();
       showToast('Sauvegarde restaurée.');
@@ -664,6 +797,8 @@ function bindEvents() {
     state = createInitialState();
     selectedDate = todayKey();
     visibleMonth = selectedDate.slice(0, 7);
+    selectedSummaryYear = todayKey().slice(0, 4);
+    resetPurchaseForm();
     persist();
     renderAll();
     showToast('Données initiales du tableur restaurées.');
@@ -696,6 +831,7 @@ function bindEvents() {
 }
 
 bindEvents();
+resetPurchaseForm();
 renderAll();
 activateTab('agenda');
 setInterval(checkReminder, 3600000);
@@ -705,6 +841,6 @@ if (loadWarning) {
 
 if (serviceWorkerSupported()) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=3').catch(() => {});
   });
 }

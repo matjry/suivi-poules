@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=2">
-  <script type="module" src="./app.js?v=2"></script>
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script type="module" src="./app.js?v=3"></script>
 </head>
 <body>
   <header class="app-header">
@@ -163,9 +163,9 @@
             <p class="summary-detail">Granulés uniquement</p>
           </article>
           <article class="card summary-card">
-            <h3>Coût de revient par œuf</h3>
+            <h3>Coût par œuf — aliment consommé</h3>
             <p id="summaryCostPerEgg" class="summary-value">—</p>
-            <p class="summary-detail">Hors litière, électricité et aménagement</p>
+            <p class="summary-detail">Granulés distribués au tarif actuel, hors autres frais</p>
           </article>
           <article class="card summary-card">
             <h3>Consommation moyenne</h3>
@@ -183,6 +183,35 @@
             <p class="summary-detail">Si un prix de vente est renseigné</p>
           </article>
         </div>
+      </section>
+
+      <section class="card stock-card annual-card" aria-labelledby="annualTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Achats annuels</p>
+            <h2 id="annualTitle">Achats et œufs par année</h2>
+          </div>
+          <select id="summaryYear" class="year-select" aria-label="Année de synthèse"></select>
+        </div>
+        <p id="annualPeriod" class="section-description"></p>
+        <div class="summary-grid">
+          <article class="summary-card annual-summary-card">
+            <h3>Total des achats</h3>
+            <p id="annualPurchaseTotal" class="summary-value">—</p>
+            <p id="annualPurchaseDetail" class="summary-detail"></p>
+          </article>
+          <article class="summary-card annual-summary-card">
+            <h3>Œufs de l’année</h3>
+            <p id="annualEggs" class="summary-value">—</p>
+            <p class="summary-detail">Œufs ramassés pendant l’année sélectionnée</p>
+          </article>
+          <article class="summary-card annual-summary-card">
+            <h3>Coût d’achat par œuf</h3>
+            <p id="annualCostPerEgg" class="summary-value">—</p>
+            <p id="annualCostDetail" class="summary-detail"></p>
+          </article>
+        </div>
+        <p class="formula-note">Ce second ratio divise les achats de l’année par les œufs de la même année. Il inclut le stock acheté mais pas encore distribué ; l’indicateur « aliment consommé » ci-dessus reste conservé séparément.</p>
       </section>
 
       <section class="card stock-card" aria-labelledby="stockTitle">
@@ -221,6 +250,49 @@
         </div>
         <div id="historyList" class="history-list"></div>
       </section>
+
+      <section class="card form-card" aria-labelledby="purchasesTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Approvisionnement</p>
+            <h2 id="purchasesTitle">Achats de granulés</h2>
+          </div>
+        </div>
+        <p class="section-description">Enregistrez chaque achat avec sa date réelle. Ils alimentent le coût annuel dans Synthèse et les sauvegardes JSON ; le stock initial reste à ajuster dans Réglages.</p>
+        <form id="purchaseForm" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="purchaseDate">Date de l’achat</label>
+              <input id="purchaseDate" type="date" required>
+            </div>
+            <div class="field">
+              <label for="purchaseSacks">Nombre de sacs</label>
+              <input id="purchaseSacks" type="number" inputmode="numeric" min="1" step="1" required>
+            </div>
+            <div class="field">
+              <label for="purchaseUnitPrice">Prix d’un sac (€)</label>
+              <input id="purchaseUnitPrice" type="number" inputmode="decimal" min="0" step="0.01" required>
+            </div>
+            <div class="field">
+              <label for="purchaseWeight">Poids d’un sac (kg)</label>
+              <input id="purchaseWeight" type="number" inputmode="decimal" min="0.01" step="0.01" required>
+            </div>
+          </div>
+          <p id="purchaseError" class="form-error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button class="button primary-button" type="submit">Ajouter l’achat</button>
+          </div>
+        </form>
+        <div class="purchase-history">
+          <h3>Historique des achats</h3>
+          <p id="purchaseHistorySummary" class="section-description"></p>
+          <div id="emptyPurchases" class="empty-state">
+            <strong>Aucun achat enregistré</strong>
+            <p>Ajoutez votre premier achat avec le formulaire ci-dessus.</p>
+          </div>
+          <div id="purchaseList" class="history-list"></div>
+        </div>
+      </section>
     </section>
 
     <section id="pageSettings" class="app-page" role="tabpanel" aria-labelledby="tabSettings" hidden>
@@ -243,16 +315,12 @@
               <input id="settingsInitialStock" type="number" inputmode="decimal" min="0" step="0.01" required>
             </div>
             <div class="field">
-              <label for="settingsSackPrice">Prix d’un sac (€)</label>
+              <label for="settingsSackPrice">Prix actuel d’un sac (€)</label>
               <input id="settingsSackPrice" type="number" inputmode="decimal" min="0" step="0.01" required>
             </div>
             <div class="field">
-              <label for="settingsSackWeight">Poids d’un sac (kg)</label>
+              <label for="settingsSackWeight">Poids actuel d’un sac (kg)</label>
               <input id="settingsSackWeight" type="number" inputmode="decimal" min="0.01" step="0.01" required>
-            </div>
-            <div class="field">
-              <label for="settingsSacksBought">Nombre de sacs achetés</label>
-              <input id="settingsSacksBought" type="number" inputmode="numeric" min="0" step="1" required>
             </div>
             <div class="field">
               <label for="settingsSalePrice">Prix de vente d’un œuf (€) — optionnel</label>
@@ -270,7 +338,7 @@
           </div>
           <div class="settings-derived">
             <span id="settingsPricePerKg">Prix au kg : —</span>
-            <span id="settingsTotalStockCost">Coût total des sacs : —</span>
+            <span id="settingsTotalStockCost">Total des achats enregistrés : —</span>
           </div>
           <p id="settingsError" class="form-error" role="alert" hidden></p>
           <button class="button primary-button" type="submit">Enregistrer les réglages</button>
@@ -309,7 +377,7 @@
   </main>
 
   <footer class="app-footer">
-    <div class="container">Version 2 · Données enregistrées sur cet appareil</div>
+    <div class="container">Version 3 · Données enregistrées sur cet appareil</div>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>

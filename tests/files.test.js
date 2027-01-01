@@ -87,6 +87,17 @@ test('les versions des ressources correspondent au cache et au pied de page', ()
   assert.ok(html.includes(`Version ${version}`));
 });
 
+test('la synthèse annuelle et l’historique des achats sont présents', () => {
+  assert.match(html, /id="summaryYear"/);
+  assert.match(html, /id="annualCostPerEgg"/);
+  assert.match(html, /id="summaryCostPerEgg"/);
+  assert.match(html, /id="purchaseForm"/);
+  assert.match(html, /id="purchaseList"/);
+  assert.match(app, /calculateAnnualSummary\(/);
+  assert.match(app, /renderPurchases\(/);
+  assert.match(app, /validatePurchase\(/);
+});
+
 test('le rappel de nourrissage est relié à l’agenda, aux réglages et au service worker', () => {
   const worker = read('sw.js');
   assert.match(html, /id="reminderBanner"/);

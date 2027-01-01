@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_SETTINGS,
   INITIAL_ENTRIES,
+  INITIAL_PURCHASES,
   addDays,
+  calculateAnnualSummary,
   calculateEntryView,
+  calculatePurchaseTotals,
   calculateReminder,
   calculateSummary,
   createCsv,
@@ -23,6 +26,7 @@ import {
   todayKey,
   upsertEntry,
   validateEntry,
+  validatePurchase,
   validateSettings
 } from '../core.js';
 
@@ -34,9 +38,58 @@ test('les données initiales reprennent le tableur', () => {
   const state = createInitialState();
   assert.deepEqual(state.settings, DEFAULT_SETTINGS);
   assert.deepEqual(state.entries, INITIAL_ENTRIES);
+  assert.deepEqual(state.purchases, INITIAL_PURCHASES);
   closeTo(pricePerKg(state.settings), 0.9995);
   assert.notEqual(state.entries, INITIAL_ENTRIES);
   assert.notEqual(state.entries[0], INITIAL_ENTRIES[0]);
+  assert.notEqual(state.purchases, INITIAL_PURCHASES);
+  assert.notEqual(state.purchases[0], INITIAL_PURCHASES[0]);
+});
+
+test('les achats initiaux produisent un second ratio annuel distinct', () => {
+  const state = createInitialState();
+  const totals = calculatePurchaseTotals(state.purchases);
+  closeTo(totals.totalCost, 39.98);
+  assert.equal(totals.totalSacks, 2);
+  assert.equal(totals.totalKg, 40);
+
+  const annual = calculateAnnualSummary(state.entries, state.purchases, '2026');
+  assert.equal(annual.totalEggs, 6);
+  closeTo(annual.purchaseCostPerEgg, 39.98 / 6);
+  const currentConsumedCost = calculateSummary(state.entries, state.settings, '2027-01-01').costPerEgg;
+  closeTo(currentConsumedCost, 4.9975 / 6);
+  assert.notEqual(annual.purchaseCostPerEgg, currentConsumedCost);
+
+  const emptyYear = calculateAnnualSummary(state.entries, state.purchases, '2027');
+  assert.equal(emptyYear.totalCost, 0);
+  assert.equal(emptyYear.totalEggs, 0);
+  assert.equal(emptyYear.purchaseCostPerEgg, null);
+});
+
+test('le coût annuel filtre les achats et les œufs par année civile', () => {
+  const entries = [...INITIAL_ENTRIES, { date: '2027-01-15', feed: null, eggs: 10, comment: '' }];
+  const purchases = [
+    ...INITIAL_PURCHASES,
+    { id: 'purchase-2027-a', date: '2027-01-10', sacks: 1, unitPrice: 21, weight: 25 },
+    { id: 'purchase-2027-b', date: '2027-02-01', sacks: 2, unitPrice: 20, weight: 20 }
+  ];
+  const annual = calculateAnnualSummary(entries, purchases, '2027');
+  closeTo(annual.totalCost, 61);
+  assert.equal(annual.totalSacks, 3);
+  assert.equal(annual.totalKg, 65);
+  assert.equal(annual.totalEggs, 10);
+  closeTo(annual.purchaseCostPerEgg, 6.1);
+  closeTo(calculateAnnualSummary(entries, purchases, '2026').totalCost, 39.98);
+});
+
+test('la validation des achats contrôle la date, les sacs, le prix et le poids', () => {
+  const valid = { date: '2027-01-10', sacks: '2', unitPrice: '19,99', weight: '20' };
+  assert.deepEqual(validatePurchase(valid), []);
+  assert.match(validatePurchase({ ...valid, date: '2027-02-30' }).join(' '), /date d’achat/);
+  assert.match(validatePurchase({ ...valid, sacks: '0' }).join(' '), /nombre de sacs/);
+  assert.match(validatePurchase({ ...valid, sacks: '1.5' }).join(' '), /nombre de sacs/);
+  assert.match(validatePurchase({ ...valid, unitPrice: '-1' }).join(' '), /prix du sac/);
+  assert.match(validatePurchase({ ...valid, weight: '0' }).join(' '), /poids du sac/);
 });
 
 test('la synthèse au 1er janvier 2027 correspond aux valeurs du tableur', () => {
@@ -146,6 +199,9 @@ test('les anciennes sauvegardes récupèrent le rappel de 5 jours sans perdre de
   const state = parseState({ version: 1, settings: legacySettings, entries: INITIAL_ENTRIES });
   assert.equal(state.settings.reminderDays, 5);
   assert.equal(state.entries.length, 2);
+  assert.equal(state.purchases.length, 1);
+  assert.equal(state.purchases[0].date, '2026-12-29');
+  closeTo(calculatePurchaseTotals(state.purchases).totalCost, 39.98);
 });
 
 test('les dates gèrent les années bissextiles et les changements de mois', () => {
@@ -231,6 +287,14 @@ test('une sauvegarde JSON est validée et normalisée', () => {
   assert.deepEqual(state.entries[0], { date: '2027-01-02', feed: 2, eggs: 5, comment: '' });
   assert.throws(() => parseState({ settings: { ...DEFAULT_SETTINGS, salePrice: 'abc' }, entries: [] }), /prix de vente/);
   assert.throws(() => parseState({ settings: DEFAULT_SETTINGS, entries: [{ date: 'bad', feed: 1, eggs: null }] }), /date valide/);
+});
+
+test('les achats sont conservés dans les sauvegardes et leurs identifiants sont uniques', () => {
+  const initial = createInitialState();
+  const restored = parseState(JSON.parse(JSON.stringify(initial)));
+  assert.deepEqual(restored.purchases, initial.purchases);
+  assert.throws(() => parseState({ ...initial, purchases: [initial.purchases[0], initial.purchases[0]] }), /dupliqué/);
+  assert.throws(() => parseState({ ...initial, purchases: [{ ...initial.purchases[0], sacks: 0 }] }), /nombre de sacs/);
 });
 
 test('l’export CSV reprend les colonnes et valeurs du tableur', () => {
