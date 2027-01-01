@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7a3e21">
+  <meta name="description" content="Suivi simple des poules pondeuses, des granulés, des œufs et du stock d’aliment.">
+  <title>Mes poules</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=1">
+  <script type="module" src="./app.js?v=1"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-content">
+      <div class="brand">
+        <img src="./icons/hen.svg" alt="Logo d’une poule" width="58" height="58">
+        <div>
+          <h1>Mes poules</h1>
+          <p>Mon poulailler, jour après jour.</p>
+        </div>
+      </div>
+      <button id="installButton" class="button header-button" type="button" hidden>Installer</button>
+    </div>
+  </header>
+
+  <nav class="app-tabs" aria-label="Navigation principale">
+    <div class="container tab-list" role="tablist" aria-label="Pages de l’application">
+      <button id="tabAgenda" class="tab-button active" type="button" role="tab" aria-selected="true" aria-controls="pageAgenda" data-tab="agenda">Agenda</button>
+      <button id="tabSummary" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="pageSummary" data-tab="summary" tabindex="-1">Synthèse</button>
+      <button id="tabHistory" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="pageHistory" data-tab="history" tabindex="-1">Historique</button>
+      <button id="tabSettings" class="tab-button" type="button" role="tab" aria-selected="false" aria-controls="pageSettings" data-tab="settings" tabindex="-1">Réglages</button>
+    </div>
+  </nav>
+
+  <main class="container main-content">
+    <section id="pageAgenda" class="app-page" role="tabpanel" aria-labelledby="tabAgenda">
+      <section class="summary-grid home-summary" aria-label="Aperçu du poulailler">
+        <article class="card summary-card">
+          <h2>Œufs ramassés</h2>
+          <p id="homeEggs" class="summary-value">0</p>
+          <p class="summary-detail">Depuis le début du suivi</p>
+        </article>
+        <article class="card summary-card">
+          <h2>Granulés distribués</h2>
+          <p id="homeFeed" class="summary-value">0 kg</p>
+          <p class="summary-detail">Quantité cumulée</p>
+        </article>
+        <article class="card summary-card">
+          <h2>Stock restant</h2>
+          <p id="homeStock" class="summary-value">0 kg</p>
+          <p id="homeStockAlert" class="summary-detail">Stock OK</p>
+        </article>
+      </section>
+
+      <section class="card agenda-card" aria-labelledby="agendaTitle">
+        <div class="agenda-topbar">
+          <button id="previousMonth" class="agenda-nav" type="button" aria-label="Mois précédent">‹</button>
+          <div class="agenda-title">
+            <p class="eyebrow">Accueil</p>
+            <h2 id="agendaTitle">Agenda</h2>
+            <p id="agendaMonth"></p>
+            <button id="todayButton" class="text-button" type="button">Revenir à aujourd’hui</button>
+          </div>
+          <button id="nextMonth" class="agenda-nav" type="button" aria-label="Mois suivant">›</button>
+        </div>
+        <div class="agenda-weekdays" aria-hidden="true">
+          <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span>
+        </div>
+        <div id="agendaGrid" class="agenda-grid" role="group" aria-label="Jours du mois"></div>
+        <div class="agenda-legend" aria-label="Légende">
+          <span><i class="legend-mark feed"></i>Granulés</span>
+          <span><i class="legend-mark eggs"></i>Œufs</span>
+          <span><i class="legend-mark today"></i>Aujourd’hui</span>
+        </div>
+        <div class="day-details">
+          <div>
+            <h3 id="selectedDateLabel"></h3>
+            <p id="selectedDayStatus"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card form-card" aria-labelledby="entryTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Saisie quotidienne</p>
+            <h2 id="entryTitle">Noter la journée</h2>
+          </div>
+        </div>
+        <p class="section-description">Renseignez les granulés distribués et les œufs ramassés. Les coûts et le stock se calculent automatiquement.</p>
+        <form id="entryForm" novalidate>
+          <div class="form-grid">
+            <div class="field full-width">
+              <label for="entryDate">Date</label>
+              <input id="entryDate" name="date" type="date" required>
+            </div>
+            <div class="field">
+              <label for="entryFeed">Granulés distribués (kg)</label>
+              <input id="entryFeed" name="feed" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ex. 0,6">
+            </div>
+            <div class="field">
+              <label for="entryEggs">Œufs ramassés</label>
+              <input id="entryEggs" name="eggs" type="number" inputmode="numeric" min="0" step="1" placeholder="Ex. 5">
+            </div>
+            <div class="field full-width">
+              <label for="entryComment">Commentaires</label>
+              <textarea id="entryComment" name="comment" rows="3" maxlength="500" placeholder="Comportement, achat de sacs, remarque…"></textarea>
+            </div>
+          </div>
+          <div class="entry-preview" aria-live="polite">
+            <span id="previewCost">Coût : —</span>
+            <span id="previewStock">Stock après cette date : —</span>
+            <span id="previewEggs">Œufs / poule : —</span>
+          </div>
+          <p id="formError" class="form-error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button id="submitButton" class="button primary-button" type="submit">Enregistrer la journée</button>
+            <button id="deleteEntry" class="button danger-button" type="button" hidden>Supprimer</button>
+          </div>
+        </form>
+      </section>
+    </section>
+
+    <section id="pageSummary" class="app-page" role="tabpanel" aria-labelledby="tabSummary" hidden>
+      <section aria-labelledby="summaryTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Vue d’ensemble</p>
+            <h2 id="summaryTitle">Synthèse du poulailler</h2>
+          </div>
+        </div>
+        <p id="summaryPeriod" class="section-description"></p>
+        <div class="summary-grid">
+          <article class="card summary-card">
+            <h3>Œufs ramassés</h3>
+            <p id="summaryEggs" class="summary-value">0</p>
+            <p id="summaryEggDays" class="summary-detail"></p>
+          </article>
+          <article class="card summary-card">
+            <h3>Granulés distribués</h3>
+            <p id="summaryFeed" class="summary-value">0 kg</p>
+            <p id="summaryFeedDays" class="summary-detail"></p>
+          </article>
+          <article class="card summary-card">
+            <h3>Stock restant théorique</h3>
+            <p id="summaryStock" class="summary-value">0 kg</p>
+            <p id="summaryStockAlert" class="summary-detail"></p>
+          </article>
+          <article class="card summary-card">
+            <h3>Coût de l’aliment consommé</h3>
+            <p id="summaryFeedCost" class="summary-value">0 €</p>
+            <p class="summary-detail">Granulés uniquement</p>
+          </article>
+          <article class="card summary-card">
+            <h3>Coût de revient par œuf</h3>
+            <p id="summaryCostPerEgg" class="summary-value">—</p>
+            <p class="summary-detail">Hors litière, électricité et aménagement</p>
+          </article>
+          <article class="card summary-card">
+            <h3>Consommation moyenne</h3>
+            <p id="summaryConsumption" class="summary-value">—</p>
+            <p class="summary-detail">Grammes par poule et par jour écoulé</p>
+          </article>
+          <article class="card summary-card">
+            <h3>Ponte moyenne</h3>
+            <p id="summaryLaying" class="summary-value">—</p>
+            <p class="summary-detail">Œufs par poule et par jour de ramassage saisi</p>
+          </article>
+          <article class="card summary-card">
+            <h3>Marge par œuf</h3>
+            <p id="summaryMargin" class="summary-value">—</p>
+            <p class="summary-detail">Si un prix de vente est renseigné</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="card stock-card" aria-labelledby="stockTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Granulés</p>
+            <h2 id="stockTitle">Niveau de stock</h2>
+          </div>
+        </div>
+        <div class="stock-progress" role="img" aria-label="Niveau de stock restant">
+          <span id="stockProgressBar"></span>
+        </div>
+        <p id="stockProgressLabel" class="section-description"></p>
+      </section>
+      <p class="formula-note">La consommation moyenne compte tous les jours écoulés depuis la première date, y compris les jours sans distribution. La ponte moyenne utilise uniquement les jours où un ramassage est saisi, comme dans le tableur.</p>
+    </section>
+
+    <section id="pageHistory" class="app-page" role="tabpanel" aria-labelledby="tabHistory" hidden>
+      <section aria-labelledby="historyTitle">
+        <div class="section-heading history-heading">
+          <div>
+            <p class="eyebrow">Mes saisies</p>
+            <h2 id="historyTitle">Historique</h2>
+          </div>
+          <div class="header-actions">
+            <button id="importButton" class="button secondary-button compact-button" type="button">Importer CSV</button>
+            <button id="exportButton" class="button secondary-button compact-button" type="button">Exporter CSV</button>
+            <input id="importInput" type="file" accept=".csv,text/csv" hidden>
+          </div>
+        </div>
+        <p id="historyCount" class="section-description"></p>
+        <p class="section-description">L’import CSV fusionne les journées par date. Les colonnes Coût, Stock et Œufs / poule sont recalculées par l’application.</p>
+        <div id="emptyHistory" class="card empty-state">
+          <strong>Aucune journée enregistrée</strong>
+          <p>Utilisez l’onglet Agenda pour ajouter votre première saisie.</p>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </section>
+
+    <section id="pageSettings" class="app-page" role="tabpanel" aria-labelledby="tabSettings" hidden>
+      <section class="card settings-card" aria-labelledby="settingsTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Paramètres</p>
+            <h2 id="settingsTitle">Mon poulailler</h2>
+            <p class="section-description">Ces valeurs reprennent l’onglet Paramètres du tableur.</p>
+          </div>
+        </div>
+        <form id="settingsForm" class="settings-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="settingsHens">Nombre de poules pondeuses</label>
+              <input id="settingsHens" type="number" inputmode="numeric" min="1" step="1" required>
+            </div>
+            <div class="field">
+              <label for="settingsInitialStock">Stock initial de granulés (kg)</label>
+              <input id="settingsInitialStock" type="number" inputmode="decimal" min="0" step="0.01" required>
+            </div>
+            <div class="field">
+              <label for="settingsSackPrice">Prix d’un sac (€)</label>
+              <input id="settingsSackPrice" type="number" inputmode="decimal" min="0" step="0.01" required>
+            </div>
+            <div class="field">
+              <label for="settingsSackWeight">Poids d’un sac (kg)</label>
+              <input id="settingsSackWeight" type="number" inputmode="decimal" min="0.01" step="0.01" required>
+            </div>
+            <div class="field">
+              <label for="settingsSacksBought">Nombre de sacs achetés</label>
+              <input id="settingsSacksBought" type="number" inputmode="numeric" min="0" step="1" required>
+            </div>
+            <div class="field">
+              <label for="settingsSalePrice">Prix de vente d’un œuf (€) — optionnel</label>
+              <input id="settingsSalePrice" type="number" inputmode="decimal" min="0" step="0.01">
+            </div>
+            <div class="field full-width">
+              <label for="settingsLowStockThreshold">Seuil d’alerte du stock (kg)</label>
+              <input id="settingsLowStockThreshold" type="number" inputmode="decimal" min="0" step="0.01" required>
+            </div>
+          </div>
+          <div class="settings-derived">
+            <span id="settingsPricePerKg">Prix au kg : —</span>
+            <span id="settingsTotalStockCost">Coût total des sacs : —</span>
+          </div>
+          <p id="settingsError" class="form-error" role="alert" hidden></p>
+          <button class="button primary-button" type="submit">Enregistrer les réglages</button>
+        </form>
+      </section>
+
+      <section class="card settings-card" aria-labelledby="dataTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Sauvegarde</p>
+            <h2 id="dataTitle">Mes données</h2>
+          </div>
+        </div>
+        <p class="section-description">Les données restent sur cet appareil. Exportez régulièrement une sauvegarde JSON pour les restaurer sur un autre appareil.</p>
+        <div class="data-actions">
+          <button id="exportBackupButton" class="button secondary-button" type="button">Exporter une sauvegarde</button>
+          <button id="importBackupButton" class="button secondary-button" type="button">Restaurer une sauvegarde</button>
+          <button id="resetButton" class="button danger-button" type="button">Réinitialiser avec le tableur</button>
+          <input id="backupInput" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p class="storage-note">L’application ne synchronise pas automatiquement Google Sheets. Utilisez les imports et exports pour échanger les données.</p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">Version 1 · Données enregistrées sur cet appareil</div>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
