@@ -449,6 +449,12 @@ button {
   font-weight: 700;
 }
 
+.field small {
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
 .field input,
 .field textarea {
   width: 100%;
@@ -580,6 +586,40 @@ button {
   background: linear-gradient(90deg, var(--primary-dark), #df8440);
   border-radius: inherit;
   transition: width 180ms ease;
+}
+
+.reminder-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px;
+  color: var(--primary-dark);
+  background: #fff0e2;
+  border: 1px solid #df9a62;
+  border-left: 6px solid var(--primary);
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgb(112 64 31 / 8%);
+}
+
+.reminder-banner > div {
+  flex: 1 1 240px;
+}
+
+.reminder-banner strong {
+  font-size: 1rem;
+}
+
+.reminder-banner p {
+  margin: 5px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.notification-note {
+  display: block;
+  margin-top: 14px;
 }
 
 .formula-note,

@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=1">
-  <script type="module" src="./app.js?v=1"></script>
+  <link rel="stylesheet" href="./styles.css?v=2">
+  <script type="module" src="./app.js?v=2"></script>
 </head>
 <body>
   <header class="app-header">
@@ -37,6 +37,14 @@
 
   <main class="container main-content">
     <section id="pageAgenda" class="app-page" role="tabpanel" aria-labelledby="tabAgenda">
+      <section id="reminderBanner" class="reminder-banner" role="alert" aria-labelledby="reminderBannerTitle" hidden>
+        <div>
+          <strong id="reminderBannerTitle">Rappel de nourrissage</strong>
+          <p id="reminderText"></p>
+        </div>
+        <button id="reminderAction" class="button primary-button compact-button" type="button">Saisir aujourd’hui</button>
+      </section>
+
       <section class="summary-grid home-summary" aria-label="Aperçu du poulailler">
         <article class="card summary-card">
           <h2>Œufs ramassés</h2>
@@ -254,6 +262,11 @@
               <label for="settingsLowStockThreshold">Seuil d’alerte du stock (kg)</label>
               <input id="settingsLowStockThreshold" type="number" inputmode="decimal" min="0" step="0.01" required>
             </div>
+            <div class="field full-width">
+              <label for="settingsReminderDays">Rappel après plusieurs jours sans granulés</label>
+              <input id="settingsReminderDays" type="number" inputmode="numeric" min="1" step="1" required>
+              <small>5 jours par défaut. Une distribution supérieure à 0 kg réinitialise le délai.</small>
+            </div>
           </div>
           <div class="settings-derived">
             <span id="settingsPricePerKg">Prix au kg : —</span>
@@ -262,6 +275,18 @@
           <p id="settingsError" class="form-error" role="alert" hidden></p>
           <button class="button primary-button" type="submit">Enregistrer les réglages</button>
         </form>
+      </section>
+
+      <section class="card settings-card" aria-labelledby="reminderSettingsTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Notification</p>
+            <h2 id="reminderSettingsTitle">Rappel de nourrissage</h2>
+          </div>
+        </div>
+        <p id="notificationStatus" class="section-description"></p>
+        <button id="notificationButton" class="button secondary-button" type="button">Autoriser les notifications</button>
+        <p class="storage-note notification-note">Le rappel est vérifié à l’ouverture et pendant l’utilisation de l’application. Android peut empêcher une notification lorsque l’application est complètement fermée.</p>
       </section>
 
       <section class="card settings-card" aria-labelledby="dataTitle">
@@ -284,7 +309,7 @@
   </main>
 
   <footer class="app-footer">
-    <div class="container">Version 1 · Données enregistrées sur cet appareil</div>
+    <div class="container">Version 2 · Données enregistrées sur cet appareil</div>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>

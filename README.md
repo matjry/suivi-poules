@@ -12,6 +12,7 @@ L’application est créée à partir du tableur [Suivi de mes poules pondeuses]
 - Calcul immédiat du coût de la distribution, du stock après la date et du nombre d’œufs par poule.
 - Synthèse des totaux, du coût par œuf, de la consommation moyenne, de la ponte moyenne et de la marge optionnelle.
 - Alerte lorsque le stock passe sous le seuil configurable, fixé à 5 kg par défaut.
+- Rappel de nourrissage configurable, fixé à 5 jours par défaut, avec bandeau dans l’agenda et notification système optionnelle.
 - Historique modifiable, export CSV compatible avec un tableur et import CSV fusionné par date.
 - Sauvegarde et restauration JSON complètes, paramètres compris.
 - Installation sur l’écran d’accueil et fonctionnement hors ligne.
@@ -54,6 +55,14 @@ Le coût de revient couvre uniquement les granulés, hors litière, électricit�
 
 L’import CSV accepte les exports de l’application et les CSV du tableur avec les colonnes `Date`, `Granulés distribués (kg)`, `Œufs ramassés` et `Commentaires`. Les dates ISO et les dates françaises `JJ/MM/AAAA` sont reconnues. Les dates importées remplacent les saisies existantes à la même date ; les autres journées sont conservées.
 
+## Rappel de nourrissage
+
+- Le délai est configurable dans **Réglages** et vaut **5 jours** par défaut. Les anciennes sauvegardes récupèrent automatiquement cette valeur sans perdre leurs données.
+- Le calcul utilise la dernière distribution **supérieure à 0 kg** à la date du jour. Une saisie à 0 kg et une date future ne réinitialisent pas le délai. Si aucune distribution positive n’existe, la première journée suivie sert de référence.
+- Le bandeau apparaît dans **Agenda** lorsque le délai est atteint et reste visible jusqu’à une nouvelle distribution positive.
+- Le bouton **Autoriser les notifications** dans **Réglages** demande la permission du navigateur. Une notification système est envoyée au maximum une fois par période de retard ; un toucher dessus ouvre l’application.
+- La vérification a lieu à l’ouverture, au retour au premier plan et toutes les heures pendant l’utilisation. Cette PWA statique ne peut **pas garantir une notification lorsque l’application est complètement fermée**. Aucun e-mail n’est envoyé.
+
 ## Installation sur Android
 
 1. Publier les fichiers sur un hébergement HTTPS. GitHub Pages peut être utilisé : **Settings → Pages → Deploy from a branch**, puis sélectionner `main` et `/ (root)` après fusion de la pull request.
@@ -86,8 +95,8 @@ Ouvrir ensuite `http://127.0.0.1:8080` dans un navigateur.
 - `index.html` : agenda, formulaire quotidien, synthèse, historique et réglages.
 - `styles.css` : thème orange et marron, navigation mobile et mise en page tactile.
 - `core.js` : validation, dates, calculs, état et imports/exports CSV.
-- `app.js` : navigation, agenda, formulaires, historique, stockage local et sauvegardes.
-- `manifest.webmanifest` et `sw.js` : installation et mode hors ligne.
+- `app.js` : navigation, agenda, formulaires, historique, rappels, stockage local et sauvegardes.
+- `manifest.webmanifest` et `sw.js` : installation, mode hors ligne et ouverture des notifications.
 - `icons/` : logo poule SVG et icônes Android PNG.
 - `scripts/generate_icons.py` : génération reproductible des icônes PNG sans dépendance.
 - `tests/` : tests automatisés des calculs, des imports/exports et des ressources PWA.
