@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Poule marron sur fond orange</title>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#63331d"/>
+      <stop offset="1" stop-color="#d77a35"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#background)"/>
+  <circle cx="256" cy="256" r="218" fill="#ef9a51" opacity=".18"/>
+  <ellipse cx="387" cy="397" rx="45" ry="58" fill="#fff4e2"/>
+  <path d="M145 278C82 250 62 194 76 142c50 22 91 61 112 112z" fill="#a96f42"/>
+  <path d="M145 302c-70-5-105-42-112-94 55 2 103 28 137 70z" fill="#c58a52"/>
+  <path d="M151 325c-62 19-105 3-130-35 49-14 99-5 140 17z" fill="#8a5a33"/>
+  <ellipse cx="239" cy="303" rx="137" ry="108" fill="#8a5a33"/>
+  <circle cx="334" cy="205" r="73" fill="#8a5a33"/>
+  <ellipse cx="224" cy="319" rx="79" ry="59" fill="#a96f42" transform="rotate(-18 224 319)"/>
+  <path d="M177 323c30 20 65 25 101 13M185 345c27 14 55 17 83 9" fill="none" stroke="#70401f" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+  <circle cx="309" cy="139" r="25" fill="#d94a32"/>
+  <circle cx="340" cy="126" r="28" fill="#d94a32"/>
+  <circle cx="372" cy="143" r="23" fill="#d94a32"/>
+  <path d="M390 207l70 29-70 25z" fill="#f6c453"/>
+  <ellipse cx="386" cy="271" rx="22" ry="31" fill="#d94a32"/>
+  <circle cx="354" cy="190" r="12" fill="#3d2b20"/>
+  <circle cx="358" cy="186" r="4" fill="#fff"/>
+  <path d="M245 390l-10 55m75-55 12 55" fill="none" stroke="#5b3825" stroke-width="14" stroke-linecap="round"/>
+  <path d="M235 445l-25 14m25-14 22 16m85-30-23 16m23-16 25 12" fill="none" stroke="#5b3825" stroke-width="12" stroke-linecap="round"/>
+</svg>
