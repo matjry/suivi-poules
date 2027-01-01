@@ -16,6 +16,10 @@ export const INITIAL_ENTRIES = Object.freeze([
   Object.freeze({ date: '2026-12-31', feed: null, eggs: 6, comment: '' })
 ]);
 
+export const INITIAL_PURCHASES = Object.freeze([
+  Object.freeze({ id: 'initial-2026-12-29', date: '2026-12-29', sacks: 2, unitPrice: 19.99, weight: 20 })
+]);
+
 const DAY_MS = 86400000;
 
 export function isDateKey(value) {
@@ -156,6 +160,40 @@ export function validateEntry(entry) {
   return errors;
 }
 
+export function normalizePurchase(purchase) {
+  return {
+    id: String(purchase?.id ?? ''),
+    date: String(purchase?.date ?? ''),
+    sacks: parseOptionalNumber(purchase?.sacks),
+    unitPrice: parseOptionalNumber(purchase?.unitPrice),
+    weight: parseOptionalNumber(purchase?.weight)
+  };
+}
+
+export function validatePurchase(purchase) {
+  const normalized = normalizePurchase(purchase);
+  const errors = [];
+  if (!isDateKey(normalized.date)) {
+    errors.push('Choisissez une date d’achat valide.');
+  }
+  if (!hasRawValue(purchase?.sacks) || normalized.sacks === null) {
+    errors.push('Le nombre de sacs est obligatoire.');
+  } else if (!Number.isInteger(normalized.sacks) || normalized.sacks <= 0) {
+    errors.push('Le nombre de sacs doit être un entier supérieur à zéro.');
+  }
+  if (!hasRawValue(purchase?.unitPrice) || normalized.unitPrice === null) {
+    errors.push('Le prix du sac est obligatoire.');
+  } else if (normalized.unitPrice < 0) {
+    errors.push('Le prix du sac ne peut pas être négatif.');
+  }
+  if (!hasRawValue(purchase?.weight) || normalized.weight === null) {
+    errors.push('Le poids du sac est obligatoire.');
+  } else if (normalized.weight <= 0) {
+    errors.push('Le poids du sac doit être supérieur à zéro.');
+  }
+  return errors;
+}
+
 export function normalizeSettings(settings) {
   return {
     hens: parseOptionalNumber(settings?.hens),
@@ -223,7 +261,8 @@ export function createInitialState() {
   return {
     version: 1,
     settings: { ...DEFAULT_SETTINGS },
-    entries: INITIAL_ENTRIES.map((entry) => ({ ...entry }))
+    entries: INITIAL_ENTRIES.map((entry) => ({ ...entry })),
+    purchases: INITIAL_PURCHASES.map((purchase) => ({ ...purchase }))
   };
 }
 
@@ -240,6 +279,9 @@ export function parseState(value) {
   if (!Array.isArray(value.entries)) {
     throw new Error('La liste des journées est absente.');
   }
+  if (value.purchases !== undefined && !Array.isArray(value.purchases)) {
+    throw new Error('La liste des achats est invalide.');
+  }
   let entries = [];
   for (const rawEntry of value.entries) {
     const errors = validateEntry(rawEntry);
@@ -248,11 +290,70 @@ export function parseState(value) {
     }
     entries = upsertEntry(entries, rawEntry);
   }
-  return { version: 1, settings, entries };
+
+  let purchases = [];
+  if (Array.isArray(value.purchases)) {
+    const ids = new Set();
+    for (const [index, rawPurchase] of value.purchases.entries()) {
+      const errors = validatePurchase(rawPurchase);
+      if (errors.length > 0) {
+        throw new Error(`Achat ${index + 1} : ${errors.join(' ')}`);
+      }
+      const purchase = normalizePurchase(rawPurchase);
+      purchase.id = purchase.id || `purchase-${index + 1}`;
+      if (ids.has(purchase.id)) {
+        throw new Error(`Identifiant d’achat dupliqué : ${purchase.id}`);
+      }
+      ids.add(purchase.id);
+      purchases.push(purchase);
+    }
+  } else if (settings.sacksBought > 0) {
+    purchases = [{
+      id: 'legacy-initial',
+      date: entries[0]?.date ?? todayKey(),
+      sacks: settings.sacksBought,
+      unitPrice: settings.sackPrice,
+      weight: settings.sackWeight
+    }];
+  }
+  purchases.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+  return { version: 1, settings, entries, purchases };
 }
 
 export function pricePerKg(settings) {
   return settings.sackWeight > 0 ? settings.sackPrice / settings.sackWeight : 0;
+}
+
+export function calculatePurchaseTotals(purchases) {
+  const totals = { totalCost: 0, totalSacks: 0, totalKg: 0 };
+  for (const rawPurchase of purchases) {
+    if (!isDateKey(rawPurchase.date)) {
+      continue;
+    }
+    const purchase = normalizePurchase(rawPurchase);
+    if (purchase.sacks === null || purchase.unitPrice === null || purchase.weight === null) {
+      continue;
+    }
+    totals.totalCost += purchase.sacks * purchase.unitPrice;
+    totals.totalSacks += purchase.sacks;
+    totals.totalKg += purchase.sacks * purchase.weight;
+  }
+  return totals;
+}
+
+export function calculateAnnualSummary(entries, purchases, year) {
+  const selectedYear = String(year);
+  const annualPurchases = purchases.filter((purchase) => isDateKey(purchase.date) && purchase.date.slice(0, 4) === selectedYear);
+  const totals = calculatePurchaseTotals(annualPurchases);
+  const totalEggs = entries
+    .filter((entry) => isDateKey(entry.date) && entry.date.slice(0, 4) === selectedYear)
+    .reduce((total, entry) => total + (parseOptionalNumber(entry.eggs) ?? 0), 0);
+  return {
+    year: selectedYear,
+    ...totals,
+    totalEggs,
+    purchaseCostPerEgg: totalEggs > 0 ? totals.totalCost / totalEggs : null
+  };
 }
 
 export function calculateSummary(entries, settings, today = todayKey()) {

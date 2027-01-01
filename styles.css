@@ -571,6 +571,59 @@ button {
   font-size: 0.74rem;
 }
 
+.year-select {
+  min-height: 44px;
+  padding: 8px 34px 8px 12px;
+  color: var(--primary-dark);
+  background: #fffdfa;
+  border: 1px solid #d9c4b3;
+  border-radius: 11px;
+  font: inherit;
+  font-weight: 800;
+}
+
+.year-select:focus {
+  border-color: var(--primary);
+  outline: 3px solid rgb(181 83 32 / 14%);
+}
+
+.annual-card .summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.annual-summary-card {
+  padding: 14px;
+  background: #fffdfa;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.annual-card .formula-note {
+  display: block;
+  margin-top: 16px;
+}
+
+.purchase-history {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.purchase-history h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.purchase-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.purchase-item:last-child {
+  border-bottom: 0;
+}
+
 .stock-progress {
   height: 14px;
   margin: 18px 0 12px;
@@ -719,6 +772,12 @@ button {
   font-size: 0.86rem;
   font-weight: 700;
   text-align: center;
+}
+
+@media (max-width: 700px) {
+  .annual-card .summary-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 560px) {
