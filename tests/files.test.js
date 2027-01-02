@@ -87,13 +87,17 @@ test('les versions des ressources correspondent au cache et au pied de page', ()
   assert.ok(html.includes(`Version ${version}`));
 });
 
-test('la synthèse annuelle et l’historique des achats sont présents', () => {
+test('la synthèse cumulée et annuelle et l’historique des achats sont présents', () => {
   assert.match(html, /id="summaryYear"/);
   assert.match(html, /id="annualCostPerEgg"/);
+  assert.match(html, /id="cumulativeCostPerEgg"/);
+  assert.match(html, /id="cumulativePurchaseTotal"/);
+  assert.match(html, /id="cumulativeEggs"/);
   assert.match(html, /id="summaryCostPerEgg"/);
   assert.match(html, /id="purchaseForm"/);
   assert.match(html, /id="purchaseList"/);
   assert.match(app, /calculateAnnualSummary\(/);
+  assert.match(app, /calculateCumulativePurchaseSummary\(/);
   assert.match(app, /renderPurchases\(/);
   assert.match(app, /validatePurchase\(/);
 });

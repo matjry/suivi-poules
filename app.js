@@ -1,6 +1,7 @@
 import {
   STORAGE_KEY,
   calculateAnnualSummary,
+  calculateCumulativePurchaseSummary,
   calculateEntryView,
   calculatePurchaseTotals,
   calculateReminder,
@@ -24,7 +25,7 @@ import {
   validateEntry,
   validatePurchase,
   validateSettings
-} from './core.js?v=3';
+} from './core.js?v=4';
 
 const TABS = [
   { name: 'agenda', button: 'tabAgenda', page: 'pageAgenda' },
@@ -289,6 +290,15 @@ function renderAnnualSummary() {
     select.append(option);
   }
   select.value = selectedSummaryYear;
+
+  const cumulative = calculateCumulativePurchaseSummary(state.entries, state.purchases);
+  setText('cumulativePurchaseTotal', formatCurrency(cumulative.totalCost));
+  setText('cumulativePurchaseDetail', `${plural(cumulative.totalSacks, 'sac')} · ${formatKg(cumulative.totalKg)}`);
+  setText('cumulativeEggs', formatNumber(cumulative.totalEggs));
+  setText('cumulativeCostPerEgg', formatCurrency(cumulative.purchaseCostPerEgg, true));
+  setText('cumulativeCostDetail', cumulative.totalEggs > 0
+    ? 'Tous les achats ÷ tous les œufs saisis'
+    : 'Aucun œuf saisi depuis le début');
 
   const summary = calculateAnnualSummary(state.entries, state.purchases, selectedSummaryYear);
   setText('annualPeriod', `Année civile ${selectedSummaryYear} · achats et œufs de cette période`);
@@ -841,6 +851,6 @@ if (loadWarning) {
 
 if (serviceWorkerSupported()) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=4').catch(() => {});
   });
 }

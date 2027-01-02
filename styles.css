@@ -587,6 +587,28 @@ button {
   outline: 3px solid rgb(181 83 32 / 14%);
 }
 
+.cumulative-block {
+  margin-bottom: 22px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cumulative-block > h3,
+.annual-block .section-heading > h3 {
+  margin: 0 0 12px;
+  color: var(--primary-dark);
+  font-size: 1rem;
+}
+
+.annual-block .section-heading {
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.annual-block .section-heading > h3 {
+  margin: 0;
+}
+
 .annual-card .summary-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
