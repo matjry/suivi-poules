@@ -6,6 +6,7 @@ import {
   INITIAL_PURCHASES,
   addDays,
   calculateAnnualSummary,
+  calculateCumulativePurchaseSummary,
   calculateEntryView,
   calculatePurchaseTotals,
   calculateReminder,
@@ -64,6 +65,7 @@ test('les achats initiaux produisent un second ratio annuel distinct', () => {
   assert.equal(emptyYear.totalCost, 0);
   assert.equal(emptyYear.totalEggs, 0);
   assert.equal(emptyYear.purchaseCostPerEgg, null);
+  assert.equal(calculateCumulativePurchaseSummary([], []).purchaseCostPerEgg, null);
 });
 
 test('le coût annuel filtre les achats et les œufs par année civile', () => {
@@ -80,6 +82,14 @@ test('le coût annuel filtre les achats et les œufs par année civile', () => {
   assert.equal(annual.totalEggs, 10);
   closeTo(annual.purchaseCostPerEgg, 6.1);
   closeTo(calculateAnnualSummary(entries, purchases, '2026').totalCost, 39.98);
+
+  const cumulative = calculateCumulativePurchaseSummary(entries, purchases);
+  closeTo(cumulative.totalCost, 100.98);
+  assert.equal(cumulative.totalSacks, 5);
+  assert.equal(cumulative.totalKg, 105);
+  assert.equal(cumulative.totalEggs, 16);
+  closeTo(cumulative.purchaseCostPerEgg, 100.98 / 16);
+  assert.notEqual(cumulative.purchaseCostPerEgg, annual.purchaseCostPerEgg);
 });
 
 test('la validation des achats contrôle la date, les sacs, le prix et le poids', () => {

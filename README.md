@@ -11,7 +11,7 @@ L’application est créée à partir du tableur [Suivi de mes poules pondeuses]
 - Saisie ou modification d’une journée : date, granulés en kg, nombre d’œufs et commentaire.
 - Calcul immédiat du coût de la distribution, du stock après la date et du nombre d’œufs par poule.
 - Synthèse des totaux, de la consommation moyenne, de la ponte moyenne et de la marge optionnelle.
-- Deux indicateurs distincts : coût de l’aliment consommé par œuf et coût des achats annuels par œuf, avec sélecteur d’année.
+- Coût de l’aliment consommé par œuf conservé, avec en complément les achats cumulés depuis le début et les achats par année civile, chacun divisé par les œufs de son périmètre.
 - Historique des achats datés : nombre de sacs, prix unitaire et poids, avec ajout et suppression.
 - Alerte lorsque le stock passe sous le seuil configurable, fixé à 5 kg par défaut.
 - Rappel de nourrissage configurable, fixé à 5 jours par défaut, avec bandeau dans l’agenda et notification système optionnelle.
@@ -43,20 +43,21 @@ Les formules reprennent celles du tableur :
 - **Coût d’une distribution** = granulés distribués × prix au kg actuel.
 - **Stock restant** = stock initial − total des granulés distribués. Le stock initial reste manuel : les achats datés servent aux coûts et ne l’incrémentent pas automatiquement.
 - **Coût par œuf — aliment consommé** = coût total des granulés distribués au tarif actuel / total des œufs, si au moins un œuf est saisi.
+- **Coût d’achat cumulé par œuf** = somme des `nombre de sacs × prix unitaire` de tous les achats saisis / tous les œufs saisis, sans filtre de date.
 - **Coût d’achat annuel par œuf** = somme des `nombre de sacs × prix unitaire` des achats datés dans l’année / œufs ramassés pendant cette même année.
 - **Jours écoulés** = aujourd’hui − première date du suivi + 1, dès qu’une distribution est saisie.
 - **Consommation moyenne** = granulés × 1000 / (nombre de poules × jours écoulés). Un jour sans distribution compte donc comme zéro.
 - **Ponte moyenne** = œufs ramassés / (nombre de poules × nombre de jours avec une saisie d’œufs), comme dans le tableur.
 - **Marge par œuf** = prix de vente saisi − coût par œuf de l’aliment consommé.
 
-Les deux ratios couvrent uniquement les granulés, hors litière, électricité, aménagement du poulailler et autres frais. Le ratio des achats inclut le stock acheté mais pas encore distribué : il mesure une dépense cumulée par œuf, pas le coût comptable exact de l’aliment consommé.
+Les indicateurs couvrent uniquement les granulés, hors litière, électricité, aménagement du poulailler et autres frais. Les ratios d’achats, cumulé comme annuel, incluent le stock acheté mais pas encore distribué : ils mesurent une dépense par œuf, pas le coût comptable exact de l’aliment consommé.
 
 ## Utilisation
 
 1. Ouvrir **Réglages** pour vérifier le nombre de poules, le stock et le tarif actuel des sacs.
 2. Dans **Agenda**, toucher un jour puis saisir les granulés et les œufs. Le bouton **Supprimer** efface la saisie du jour affiché.
 3. Dans **Historique → Achats de granulés**, ajouter chaque achat avec sa date, son nombre de sacs, son prix unitaire et son poids.
-4. Consulter **Synthèse** pour comparer les deux coûts par œuf et choisir l’année civile dans le sélecteur des achats.
+4. Consulter **Synthèse** pour voir le cumul depuis le début des saisies, puis choisir une année civile pour afficher son détail séparé.
 5. Utiliser **Exporter une sauvegarde** dans **Réglages** pour conserver une copie JSON des journées, des achats et des paramètres.
 
 L’import CSV accepte les exports de l’application et les CSV du tableur avec les colonnes `Date`, `Granulés distribués (kg)`, `Œufs ramassés` et `Commentaires`. Les dates ISO et les dates françaises `JJ/MM/AAAA` sont reconnues. Les dates importées remplacent les saisies existantes à la même date ; les autres journées sont conservées. Ce CSV concerne les journées uniquement : utiliser la sauvegarde JSON pour conserver ou restaurer aussi les achats.

@@ -356,6 +356,18 @@ export function calculateAnnualSummary(entries, purchases, year) {
   };
 }
 
+export function calculateCumulativePurchaseSummary(entries, purchases) {
+  const totals = calculatePurchaseTotals(purchases);
+  const totalEggs = entries
+    .filter((entry) => isDateKey(entry.date))
+    .reduce((total, entry) => total + (parseOptionalNumber(entry.eggs) ?? 0), 0);
+  return {
+    ...totals,
+    totalEggs,
+    purchaseCostPerEgg: totalEggs > 0 ? totals.totalCost / totalEggs : null
+  };
+}
+
 export function calculateSummary(entries, settings, today = todayKey()) {
   const normalized = entries.filter((entry) => isDateKey(entry.date)).map(normalizeEntry);
   const feedEntries = normalized.filter((entry) => entry.feed !== null);

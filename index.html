@@ -9,8 +9,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=3">
-  <script type="module" src="./app.js?v=3"></script>
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <script type="module" src="./app.js?v=4"></script>
 </head>
 <body>
   <header class="app-header">
@@ -188,30 +188,55 @@
       <section class="card stock-card annual-card" aria-labelledby="annualTitle">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Achats annuels</p>
-            <h2 id="annualTitle">Achats et œufs par année</h2>
+            <p class="eyebrow">Achats cumulés et annuels</p>
+            <h2 id="annualTitle">Achats et œufs : total et par année</h2>
           </div>
-          <select id="summaryYear" class="year-select" aria-label="Année de synthèse"></select>
         </div>
-        <p id="annualPeriod" class="section-description"></p>
-        <div class="summary-grid">
-          <article class="summary-card annual-summary-card">
-            <h3>Total des achats</h3>
-            <p id="annualPurchaseTotal" class="summary-value">—</p>
-            <p id="annualPurchaseDetail" class="summary-detail"></p>
-          </article>
-          <article class="summary-card annual-summary-card">
-            <h3>Œufs de l’année</h3>
-            <p id="annualEggs" class="summary-value">—</p>
-            <p class="summary-detail">Œufs ramassés pendant l’année sélectionnée</p>
-          </article>
-          <article class="summary-card annual-summary-card">
-            <h3>Coût d’achat par œuf</h3>
-            <p id="annualCostPerEgg" class="summary-value">—</p>
-            <p id="annualCostDetail" class="summary-detail"></p>
-          </article>
+        <div class="cumulative-block">
+          <h3>Depuis le début des saisies</h3>
+          <div class="summary-grid">
+            <article class="summary-card annual-summary-card">
+              <h3>Total des achats cumulés</h3>
+              <p id="cumulativePurchaseTotal" class="summary-value">—</p>
+              <p id="cumulativePurchaseDetail" class="summary-detail"></p>
+            </article>
+            <article class="summary-card annual-summary-card">
+              <h3>Total des œufs</h3>
+              <p id="cumulativeEggs" class="summary-value">—</p>
+              <p class="summary-detail">Tous les œufs saisis depuis le début</p>
+            </article>
+            <article class="summary-card annual-summary-card">
+              <h3>Coût d’achat cumulé par œuf</h3>
+              <p id="cumulativeCostPerEgg" class="summary-value">—</p>
+              <p id="cumulativeCostDetail" class="summary-detail"></p>
+            </article>
+          </div>
         </div>
-        <p class="formula-note">Ce second ratio divise les achats de l’année par les œufs de la même année. Il inclut le stock acheté mais pas encore distribué ; l’indicateur « aliment consommé » ci-dessus reste conservé séparément.</p>
+        <div class="annual-block">
+          <div class="section-heading">
+            <h3>Par année civile</h3>
+            <select id="summaryYear" class="year-select" aria-label="Année de synthèse"></select>
+          </div>
+          <p id="annualPeriod" class="section-description"></p>
+          <div class="summary-grid">
+            <article class="summary-card annual-summary-card">
+              <h3>Total des achats</h3>
+              <p id="annualPurchaseTotal" class="summary-value">—</p>
+              <p id="annualPurchaseDetail" class="summary-detail"></p>
+            </article>
+            <article class="summary-card annual-summary-card">
+              <h3>Œufs de l’année</h3>
+              <p id="annualEggs" class="summary-value">—</p>
+              <p class="summary-detail">Œufs ramassés pendant l’année sélectionnée</p>
+            </article>
+            <article class="summary-card annual-summary-card">
+              <h3>Coût d’achat par œuf</h3>
+              <p id="annualCostPerEgg" class="summary-value">—</p>
+              <p id="annualCostDetail" class="summary-detail"></p>
+            </article>
+          </div>
+        </div>
+        <p class="formula-note">Le cumul utilise toutes les dates saisies, tandis que le bloc annuel filtre sur l’année choisie. Ces ratios incluent le stock acheté mais pas encore distribué ; l’indicateur « aliment consommé » ci-dessus reste conservé séparément.</p>
       </section>
 
       <section class="card stock-card" aria-labelledby="stockTitle">
@@ -377,7 +402,7 @@
   </main>
 
   <footer class="app-footer">
-    <div class="container">Version 3 · Données enregistrées sur cet appareil</div>
+    <div class="container">Version 4 · Données enregistrées sur cet appareil</div>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
